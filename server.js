@@ -332,7 +332,16 @@ const REPLY_LENGTHS = {
   Long: { words: 150, text: 'Write a fuller reply of about 5 to 7 sentences, under 150 words.', tokens: 320 },
 };
 
-async function generateAIReply(reviewContent, rating, language = 'en-US', style = {}) {
+// Adds the signature at the end of a reply:
+//   <Business name>
+//   Customer Service Team
+function withSignature(text, businessName) {
+  const name = String(businessName || '').trim();
+  const sign = name ? `${name}\nCustomer Service Team` : 'Customer Service Team';
+  return `${text}\n\n${sign}`;
+}
+
+async function generateAIReply(reviewContent, rating, language = 'en-US', style = {}, businessName = '') {
   try {
     const languageInstruction = LANGUAGE_PROMPTS[language] || LANGUAGE_PROMPTS['en-US'];
     const styleTone = REPLY_TONES[style.replyTone] || REPLY_TONES.Professional;
@@ -351,6 +360,7 @@ Instructions:
 - ${styleLength.text}
 - ${styleTone}
 - Be genuine
+- Do not add a signature or sign-off at the end (it is added automatically)
 - ${languageInstruction}
 - IMPORTANT: The reply MUST be in the same language as the review
 
@@ -365,7 +375,7 @@ Reply:`;
       max_tokens: styleLength.tokens + 80,
       temperature: 0.7
     });
-    return { success: true, content: response.choices[0].message.content.trim(), language };
+    return { success: true, content: withSignature(response.choices[0].message.content.trim(), businessName), language };
   } catch (error) {
     console.error('OpenAI Error:', error);
     const fallbackReplies = {
@@ -381,7 +391,7 @@ Reply:`;
       'sr': `Хвала вам за вашу оцену од ${rating} звездица. Ценимо вашу повратну информацију и користићемо је за побољшање наших услуга.`,
       'mk': `Ви благодариме за вашата оценка од ${rating} ѕвезди. Ја цениме вашата повратна информација и ќе ја искористиме за подобрување на нашите услуги.`
     };
-    return { success: false, content: fallbackReplies[language] || fallbackReplies['en-US'], language };
+    return { success: false, content: withSignature(fallbackReplies[language] || fallbackReplies['en-US'], businessName), language };
   }
 }
 
@@ -1067,7 +1077,7 @@ async function syncBusinessReviews(user, business) {
     await review.save();
     newReviewsCount++;
 
-    const aiReply = await generateAIReply(review.content, review.rating, detectedLanguage, user);
+    const aiReply = await generateAIReply(review.content, review.rating, detectedLanguage, user, business.name);
     const reply = new Reply({
       reviewId: review._id,
       userId: user._id,
@@ -1188,7 +1198,7 @@ app.post('/api/reviews', auth, checkAccess, async (req, res) => {
     review.isFake = fraudResult.isFake;
     await review.save();
 
-    const aiReply = await generateAIReply(content, rating, detectedLanguage, req.user);
+    const aiReply = await generateAIReply(content, rating, detectedLanguage, req.user, business.name);
     const reply = new Reply({
       reviewId: review._id,
       userId: req.user._id,
@@ -1362,7 +1372,8 @@ app.post('/api/replies/:id/regenerate', auth, async (req, res) => {
       return res.status(403).json({ success: false, message: TRIAL_LIMIT_MESSAGE, trialLimitReached: true });
     }
     const targetLanguage = req.body.language || review.contentLanguage || 'en-US';
-    const newReply = await generateAIReply(review.content, review.rating, targetLanguage, req.user);
+    const replyBusiness = await Business.findById(review.businessId).select('name');
+    const newReply = await generateAIReply(review.content, review.rating, targetLanguage, req.user, replyBusiness ? replyBusiness.name : '');
     reply.draft = newReply.content;
     reply.language = targetLanguage;
     reply.status = 'draft';
@@ -1475,7 +1486,8 @@ app.post('/api/webhook/review', async (req, res) => {
     review.isFake = fraudResult.isFake;
     await review.save();
 
-    const aiReply = await generateAIReply(data.content, data.rating, detectedLanguage, user);
+    const hookBusiness = await Business.findById(data.businessId).select('name');
+    const aiReply = await generateAIReply(data.content, data.rating, detectedLanguage, user, hookBusiness ? hookBusiness.name : '');
     const reply = new Reply({
       reviewId: review._id,
       userId: user._id,
