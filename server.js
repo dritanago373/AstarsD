@@ -377,14 +377,18 @@ Review: ${hasText ? `"${reviewContent}"` : '(no text, rating only)'}
 Instructions:
 - ${toneInstruction}
 - Respond to what the customer actually said, not just the star rating. Mention one or two specific details from the review.
-- Do not open with stock phrases such as "Thank you for your feedback", "Thank you for your review", "I'm really sorry to hear", "I'm glad to hear" or "It's great to hear". Start with something specific to this review, and open differently each time.
+- Start the reply directly with a specific detail from the review (a dish, a person, a moment). Never start with a stock phrase. These phrases are banned anywhere in the reply: "Thank you for your feedback", "Thank you for your review", "Thanks for sharing", "I appreciate your feedback", "I appreciate you taking the time", "Your feedback is important", "I'm glad to hear", "It's great to hear", "It's awesome to hear", "I'm sorry to hear", "hit the spot", "hit the mark", "means a lot", "can't wait to see you".
+- Always speak as "we" (the business), never as "I". Do not switch between "I" and "we".
+- Do not repeat private details from the review back to the customer (for example who they came with or their plans for another visit).
+- Do not praise the business yourself (for example "we take pride in...") and do not add jokes, slogans or filler lines.
+- For a mixed or 3-4 star review that mentions something that went wrong, name the problem plainly and say it is not the standard the business wants. Then invite them to contact the business directly. Do not just call it feedback.
 - Write like a real person speaking professionally, not like a corporate advertisement or an AI assistant.
 - Avoid exaggerated expressions such as "absolutely thrilled" or "incredibly delighted". Keep praise natural and calm.
 - Vary the sentence structure. Do not use the same pattern every time.
 - Never invent information. Do not claim that management investigated an issue, fixed something, changed a policy or contacted the customer unless the review says so. Do not promise refunds, discounts or compensation.
 - Do not talk about the business's intentions, plans or reasons (such as "we wanted to create..." or "we aim to...") unless the review itself says so.
 - If the review accuses the business of a crime, fraud, theft, illegal activity or a serious safety problem: do not repeat the accusation, do not confirm it or deny it, and do not argue. Say briefly that concerns like this are taken seriously and invite the person to contact the business directly. Keep it to 2 short sentences.
-- Use at most one exclamation mark.
+- Use at most one exclamation mark, and only for a clearly positive review.
 - Do not use emojis.
 - Never go over ${styleLength.words} words.
 - ${styleLength.text}
@@ -402,9 +406,13 @@ Reply:`;
         { role: 'user', content: prompt }
       ],
       max_tokens: styleLength.tokens + 80,
-      temperature: 0.8
+      temperature: 0.6
     });
-    return { success: true, content: withSignature(response.choices[0].message.content.trim(), businessName), language };
+    let replyText = response.choices[0].message.content.trim();
+    // Keep only the first exclamation mark; turn any others into full stops.
+    let seenExclamation = false;
+    replyText = replyText.replace(/!/g, () => { if (seenExclamation) return '.'; seenExclamation = true; return '!'; });
+    return { success: true, content: withSignature(replyText, businessName), language };
   } catch (error) {
     console.error('OpenAI Error:', error);
     const fallbackReplies = {
