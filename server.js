@@ -387,6 +387,7 @@ Instructions:
 - Vary the sentence structure. Do not use the same pattern every time.
 - Never invent information. Do not claim that management investigated an issue, fixed something, changed a policy or contacted the customer unless the review says so. Do not promise refunds, discounts or compensation.
 - Do not talk about the business's intentions, plans or reasons (such as "we wanted to create..." or "we aim to...") unless the review itself says so.
+- In a negative or mixed review, never name an employee and never agree that a person did something wrong, because the business has not checked what happened. Refer only to "your visit" or "your experience". Do not say that someone's behavior was concerning or unacceptable. You may thank a named employee only in a positive review.
 - If the review accuses the business of a crime, fraud, theft, illegal activity or a serious safety problem: do not repeat the accusation, do not confirm it or deny it, and do not argue. Say briefly that concerns like this are taken seriously and invite the person to contact the business directly. Keep it to 2 short sentences.
 - Use at most one exclamation mark, and only for a clearly positive review.
 - Do not use emojis.
@@ -399,16 +400,22 @@ Instructions:
 
 Reply:`;
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` },
-        { role: 'user', content: prompt }
-      ],
-      max_tokens: styleLength.tokens + 80,
-      temperature: 0.6
-    });
-    let replyText = response.choices[0].message.content.trim();
+    const bannedPhrases = /(great|awesome|nice|wonderful) to hear|glad to hear|sorry to hear|thanks? for sharing|your feedback is important|appreciate you taking the time|appreciate your feedback|hit the (spot|mark)|means? a lot|can't wait to see you|can.t wait to see you|take pride|put a lot of care/i;
+    let replyText = '';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` },
+          { role: 'user', content: prompt }
+        ],
+        max_tokens: styleLength.tokens + 80,
+        temperature: 0.6
+      });
+      replyText = response.choices[0].message.content.trim();
+      // Try again (up to 3 times) if the reply uses a banned stock phrase.
+      if (!bannedPhrases.test(replyText)) break;
+    }
     // Keep only the first exclamation mark; turn any others into full stops.
     let seenExclamation = false;
     replyText = replyText.replace(/!/g, () => { if (seenExclamation) return '.'; seenExclamation = true; return '!'; });
