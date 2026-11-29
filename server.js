@@ -345,9 +345,9 @@ const REPLY_TONES = {
   Casual: 'Use a relaxed, casual and conversational tone.',
 };
 const REPLY_LENGTHS = {
-  Short: { words: 50, text: 'Keep it very short: 1 to 2 sentences, under 50 words.', tokens: 120 },
-  Medium: { words: 100, text: 'Keep it medium length: about 3 to 4 sentences, under 100 words.', tokens: 220 },
-  Long: { words: 150, text: 'Write a fuller reply of about 5 to 7 sentences, under 150 words.', tokens: 320 },
+  Short: { words: 30, text: 'Keep it very short: 1 to 2 sentences, under 30 words.', tokens: 120 },
+  Medium: { words: 60, text: 'Keep it concise: 2 to 4 sentences, roughly 30 to 60 words.', tokens: 220 },
+  Long: { words: 100, text: 'Write a fuller reply of 4 to 6 sentences, roughly 70 to 100 words.', tokens: 320 },
 };
 
 // Adds the signature at the end of a reply:
@@ -364,34 +364,41 @@ async function generateAIReply(reviewContent, rating, language = 'en-US', style 
     const languageInstruction = LANGUAGE_PROMPTS[language] || LANGUAGE_PROMPTS['en-US'];
     const styleTone = REPLY_TONES[style.replyTone] || REPLY_TONES.Professional;
     const styleLength = REPLY_LENGTHS[style.replyLength] || REPLY_LENGTHS.Medium;
+    const hasText = !!(reviewContent && String(reviewContent).trim().length > 0);
     let toneInstruction = '';
-    if (rating >= 4) toneInstruction = 'Write a warm, appreciative reply thanking the customer for their positive feedback.';
-    else if (rating >= 3) toneInstruction = 'Write a balanced reply acknowledging their feedback and showing appreciation.';
-    else toneInstruction = 'Write a professional, apologetic reply addressing their concerns and showing commitment to improvement.';
-    const prompt = `Write a professional reply to this ${rating}-star review:
+    if (!hasText) toneInstruction = 'The customer left only a star rating and no text. Write a very short, simple thank-you (1 sentence). Do not make up anything they did not say.';
+    else if (rating >= 4) toneInstruction = 'This is a positive review. Show genuine appreciation and acknowledge what the customer actually enjoyed.';
+    else if (rating >= 3) toneInstruction = 'This is a mixed review. Thank them for the honest feedback and acknowledge the specific points they raised.';
+    else toneInstruction = 'This is a negative review. Respond with empathy and a brief, sincere apology for their experience. Do not argue, make excuses or sound defensive. Invite them to contact the business directly so it can be put right.';
+    const prompt = `Write a reply to this ${rating}-star review as the business owner:
 
-Review: "${reviewContent}"
+Review: ${hasText ? `"${reviewContent}"` : '(no text, rating only)'}
 
 Instructions:
 - ${toneInstruction}
-- Address the reviewer's specific points
+- Respond to what the customer actually said, not just the star rating. Mention one or two specific details from the review.
+- Do not start with "Thank you for your feedback" or "Thank you for your review". Vary how you open the reply.
+- Write like a real person speaking professionally, not like a corporate advertisement or an AI assistant.
+- Avoid exaggerated expressions such as "absolutely thrilled" or "incredibly delighted". Keep praise natural and calm.
+- Vary the sentence structure. Do not use the same pattern every time.
+- Never invent information. Do not claim that management investigated an issue, fixed something, changed a policy or contacted the customer unless the review says so. Do not promise refunds, discounts or compensation.
+- Do not use emojis.
 - ${styleLength.text}
 - ${styleTone}
-- Be genuine
 - Do not add a signature or sign-off at the end (it is added automatically)
 - ${languageInstruction}
-- IMPORTANT: The reply MUST be in the same language as the review
+- IMPORTANT: The reply MUST be in the same language as the review, written as natural, native-sounding text, not translated from English.
 
 Reply:`;
 
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: `You are a professional customer service representative. You write replies in the EXACT SAME LANGUAGE as the review you're responding to. ${languageInstruction}` },
+        { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` },
         { role: 'user', content: prompt }
       ],
       max_tokens: styleLength.tokens + 80,
-      temperature: 0.7
+      temperature: 0.8
     });
     return { success: true, content: withSignature(response.choices[0].message.content.trim(), businessName), language };
   } catch (error) {
