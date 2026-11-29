@@ -403,19 +403,31 @@ Reply:`;
 
     const bannedPhrases = /(great|awesome|nice|wonderful) to hear|glad to hear|sorry to hear|thanks? for sharing|your feedback is important|appreciate you taking the time|appreciate your feedback|hit the (spot|mark)|means? a lot|can't wait to see you|can.t wait to see you|take pride|put a lot of care|disappointing to hear|we strive|fell short|missed the mark|(trust|satisfaction) is important to us|warms? our hearts?/i;
     let replyText = '';
+    const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` };
+    let chatMessages = [systemMessage, { role: 'user', content: prompt }];
     for (let attempt = 0; attempt < 3; attempt++) {
       const response = await openai.chat.completions.create({
         model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` },
-          { role: 'user', content: prompt }
-        ],
+        messages: chatMessages,
         max_tokens: styleLength.tokens + 80,
         temperature: 0.6
       });
       replyText = response.choices[0].message.content.trim();
-      // Try again (up to 3 times) if the reply uses a banned stock phrase.
-      if (!bannedPhrases.test(replyText)) break;
+      const hit = replyText.match(bannedPhrases);
+      if (!hit) break;
+      // Tell the AI exactly which phrase it used and ask for a new version.
+      chatMessages = [
+        systemMessage,
+        { role: 'user', content: prompt },
+        { role: 'assistant', content: replyText },
+        { role: 'user', content: `That reply used the banned phrase "${hit[0]}". Rewrite it completely without that phrase or anything similar. Start with a specific detail from the review. Follow all the earlier instructions. Reply with the reply text only.` }
+      ];
+    }
+    // If a banned phrase is still there, remove the sentences that contain it.
+    if (bannedPhrases.test(replyText)) {
+      const sentences = replyText.match(/[^.!?]+[.!?]*\s*/g) || [replyText];
+      const kept = sentences.filter(sentence => !bannedPhrases.test(sentence));
+      if (kept.length > 0) replyText = kept.join('').trim();
     }
     // Keep only the first exclamation mark; turn any others into full stops.
     let seenExclamation = false;
