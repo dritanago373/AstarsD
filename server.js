@@ -388,6 +388,7 @@ Instructions:
 - Never invent information. Do not claim that management investigated an issue, fixed something, changed a policy or contacted the customer unless the review says so. Do not promise refunds, discounts or compensation.
 - Do not talk about the business's intentions, plans or reasons (such as "we wanted to create..." or "we aim to...") unless the review itself says so.
 - In a negative or mixed review, never name an employee and never agree that a person did something wrong, because the business has not checked what happened. Refer only to "your visit" or "your experience". Do not say that someone's behavior was concerning or unacceptable. You may thank a named employee only in a positive review.
+- In a negative review, do not admit fault or agree that the business did something wrong (no "we fell short", "we missed the mark", "it's clear we failed", "we strive for..."). Say you are sorry the visit was not a good experience for them, and invite them to contact the business directly so it can look into it.
 - If the review accuses the business of a crime, fraud, theft, illegal activity or a serious safety problem: do not repeat the accusation, do not confirm it or deny it, and do not argue. Say briefly that concerns like this are taken seriously and invite the person to contact the business directly. Keep it to 2 short sentences.
 - Use at most one exclamation mark, and only for a clearly positive review.
 - Do not use emojis.
@@ -400,7 +401,7 @@ Instructions:
 
 Reply:`;
 
-    const bannedPhrases = /(great|awesome|nice|wonderful) to hear|glad to hear|sorry to hear|thanks? for sharing|your feedback is important|appreciate you taking the time|appreciate your feedback|hit the (spot|mark)|means? a lot|can't wait to see you|can.t wait to see you|take pride|put a lot of care/i;
+    const bannedPhrases = /(great|awesome|nice|wonderful) to hear|glad to hear|sorry to hear|thanks? for sharing|your feedback is important|appreciate you taking the time|appreciate your feedback|hit the (spot|mark)|means? a lot|can't wait to see you|can.t wait to see you|take pride|put a lot of care|disappointing to hear|we strive|fell short|missed the mark|(trust|satisfaction) is important to us|warms? our hearts?/i;
     let replyText = '';
     for (let attempt = 0; attempt < 3; attempt++) {
       const response = await openai.chat.completions.create({
