@@ -835,6 +835,31 @@ app.put('/api/user/change-password', auth, async (req, res) => {
   }
 });
 
+// Delete the account and everything that belongs to it
+app.delete('/api/user', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ success: false, message: 'Account not found' });
+    // A running paid subscription must be cancelled first, so nobody keeps being charged
+    if (hasActiveSubscription(user) && !user.cancelAtPeriodEnd) {
+      return res.status(400).json({
+        success: false,
+        subscriptionActive: true,
+        message: 'Please cancel your subscription first (Account > Subscription), then delete your account.'
+      });
+    }
+    await Reply.deleteMany({ userId: user._id });
+    await Review.deleteMany({ userId: user._id });
+    await Business.deleteMany({ userId: user._id });
+    if (mongoose.models.GoogleConnection) await mongoose.models.GoogleConnection.deleteMany({ userId: user._id });
+    await User.deleteOne({ _id: user._id });
+    res.json({ success: true, message: 'Your account has been deleted.' });
+  } catch (error) {
+    console.error('Delete account error:', error);
+    res.status(500).json({ success: false, message: 'Could not delete your account. Please try again.' });
+  }
+});
+
 app.put('/api/user/business-name', auth, async (req, res) => {
   try {
     const { businessName } = req.body;
