@@ -229,6 +229,24 @@ const ReplySchema = new mongoose.Schema({
 });
 const Reply = mongoose.model('Reply', ReplySchema);
 
+// Emails of deleted accounts. Only a scrambled (hashed) copy is kept, so the same email
+// can sign up again but does not get a second free trial.
+const DeletedEmail = mongoose.model('DeletedEmail', new mongoose.Schema({
+  emailHash: { type: String, required: true, unique: true },
+  deletedAt: { type: Date, default: Date.now }
+}));
+const hashEmail = (email) =>
+  require('crypto')
+    .createHmac('sha256', process.env.JWT_SECRET || 'secret')
+    .update(String(email || '').trim().toLowerCase())
+    .digest('hex');
+const isDeletedEmail = async (email) => !!(await DeletedEmail.findOne({ emailHash: hashEmail(email) }));
+// Free trial end date for a new account: 14 days, or already over if this email had a trial before
+const newTrialEnds = async (email) =>
+  (await isDeletedEmail(email))
+    ? new Date(Date.now() - 1000)
+    : new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+
 // ============ MIDDLEWARE ============
 
 // Free-trial users can create a limited number of replies (paid users: no limit)
@@ -567,7 +585,7 @@ app.post('/api/auth/register', async (req, res) => {
       isVerified: false,
       verificationCode,
       verificationCodeExpires: Date.now() + 300000,
-      trialEnds: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+      trialEnds: await newTrialEnds(email)
     });
     await user.save();
     sendVerificationEmail(email, verificationCode, businessName)
@@ -757,7 +775,7 @@ app.post('/api/auth/google', async (req, res) => {
         preferredLanguage: 'en-US',
         plan: 'single',
         isVerified: true,
-        trialEnds: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+        trialEnds: await newTrialEnds(email)
       });
       await user.save();
     } else if (!user.isVerified) {
@@ -848,6 +866,8 @@ app.delete('/api/user', auth, async (req, res) => {
         message: 'Please cancel your subscription first (Account > Subscription), then delete your account.'
       });
     }
+    // Remember the email (hashed only) so it cannot get another free trial
+    await DeletedEmail.updateOne({ emailHash: hashEmail(user.email) }, { $setOnInsert: { deletedAt: new Date() } }, { upsert: true });
     await Reply.deleteMany({ userId: user._id });
     await Review.deleteMany({ userId: user._id });
     await Business.deleteMany({ userId: user._id });
