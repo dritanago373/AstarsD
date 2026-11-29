@@ -377,12 +377,16 @@ Review: ${hasText ? `"${reviewContent}"` : '(no text, rating only)'}
 Instructions:
 - ${toneInstruction}
 - Respond to what the customer actually said, not just the star rating. Mention one or two specific details from the review.
-- Do not start with "Thank you for your feedback" or "Thank you for your review". Vary how you open the reply.
+- Do not open with stock phrases such as "Thank you for your feedback", "Thank you for your review", "I'm really sorry to hear", "I'm glad to hear" or "It's great to hear". Start with something specific to this review, and open differently each time.
 - Write like a real person speaking professionally, not like a corporate advertisement or an AI assistant.
 - Avoid exaggerated expressions such as "absolutely thrilled" or "incredibly delighted". Keep praise natural and calm.
 - Vary the sentence structure. Do not use the same pattern every time.
 - Never invent information. Do not claim that management investigated an issue, fixed something, changed a policy or contacted the customer unless the review says so. Do not promise refunds, discounts or compensation.
+- Do not talk about the business's intentions, plans or reasons (such as "we wanted to create..." or "we aim to...") unless the review itself says so.
+- If the review accuses the business of a crime, fraud, theft, illegal activity or a serious safety problem: do not repeat the accusation, do not confirm it or deny it, and do not argue. Say briefly that concerns like this are taken seriously and invite the person to contact the business directly. Keep it to 2 short sentences.
+- Use at most one exclamation mark.
 - Do not use emojis.
+- Never go over ${styleLength.words} words.
 - ${styleLength.text}
 - ${styleTone}
 - Do not add a signature or sign-off at the end (it is added automatically)
