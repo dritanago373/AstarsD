@@ -427,7 +427,9 @@ Reply:`;
     if (bannedPhrases.test(replyText)) {
       const sentences = replyText.match(/[^.!?]+[.!?]*\s*/g) || [replyText];
       const kept = sentences.filter(sentence => !bannedPhrases.test(sentence));
-      if (kept.length > 0) replyText = kept.join('').trim();
+      const cleaned = kept.join('').trim();
+      // Do not use the shortened reply if it would start with a pronoun that has nothing to refer to.
+      if (cleaned && !/^(she|he|they|her|his|their|it|this|that)\b/i.test(cleaned)) replyText = cleaned;
     }
     // Keep only the first exclamation mark; turn any others into full stops.
     let seenExclamation = false;
