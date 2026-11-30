@@ -69,7 +69,7 @@ const LANGUAGE_PROMPTS = {
   'de': 'Schreibe die Antwort auf Deutsch. Address the customer formally with "Sie". Use "wir" as the subject (for example "Wir freuen uns, dass ..."); never make a dish or drink the subject of "freut uns".',
   'fr': 'Écris la réponse en Français. Address the customer only with "vous" (never "tu") and speak as the business only with "nous" (never "on"). Never put a space before a full stop or a comma.',
   'es': 'Escribe la respuesta en Español. Address the customer formally with "usted" (never "tú" and never "ustedes"), and speak as the business with "nosotros" forms. Use correct noun genders (for example "nuestro affogato") and Spanish words, not English words such as "toppings".',
-  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" only for the milk foam on coffee, never for beer, where you write "birra" or "birrë"; "me mish" for a meat topping). Never make a dish or drink the subject of a sentence about our feelings.',
+  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" only for the milk foam on coffee, never for beer, where you write "birra" or "birrë"; "me mish" for a meat topping). For the amount of milk in coffee write "sasia e qumështit", never "raporti i qumështit". Never make a dish or drink the subject of a sentence about our feelings.',
   'bs': 'Napišite odgovor na Bosanskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'hr': 'Napišite odgovor na Hrvatskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'sr': 'Napišite odgovor na srpskom jeziku. Write ONLY in Latin script (latinica), never in Cyrillic, not even one letter. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je". Use correct words (for example "parkiranje", not "parking").',
@@ -411,8 +411,8 @@ Instructions:
 - If the review accuses the business of a crime, fraud, theft, illegal activity or a serious safety problem: do not repeat the accusation, do not confirm it or deny it, and do not argue. Say briefly that concerns like this are taken seriously and invite the person to contact the business directly. Keep it to 2 short sentences.
 - Use at most one exclamation mark, and only for a clearly positive review.
 - Only mention food, drinks or services that the customer says they actually tried or used. Something the customer only mentions as available (for example "you can also buy tiramisu") is not something they tried: never say they enjoyed, tried or liked it.
-- Do not call any item a favorite, a specialty or popular unless the review says so.
-- Never say how an employee feels and never speak on behalf of an employee (for example "Ravi will be delighted").
+- Never write that something is popular, often requested, often chosen, a favorite, a classic or a "must" with guests or customers, in any wording, unless the review says so. Wrong: "a popular choice among our guests", "something guests often ask for". Right: just thank the customer for what they said.
+- Never say how an employee feels and never speak on behalf of an employee. Wrong: "Ravi will be delighted", "Ravi will appreciate your kind words". Right: do not mention any employee's reaction at all.
 - If the customer liked some things and disliked others, mention what they liked as well as the problem.
 - Do not say that a dish or drink "sounds" good or great. The customer has already had it.
 - Never say that something "should not have happened" or "should have been explained" differently, because the business has not checked what happened.
@@ -447,14 +447,14 @@ Reply:`;
       // Spanish
       "(lamentamos|nos alegra) (saber|escuchar|oír)", "siempre buscamos mejorar", "agradecemos (tus|sus) comentarios", "gracias por (destacar|compartir)",
       // Albanian
-      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)", "gjithmonë i kujdesshëm", "shumë e vlerësojnë", "shumë klientë",
+      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)", "gjithmonë i kujdesshëm", "shumë e vlerësojnë", "shumë klientë", "të kërkuara nga klientët", "gjithmonë të kërkuara", "raport[a-zë]* e? ?qumësht",
       // Bosnian / Croatian / Serbian
       "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
       "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
       "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
-      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
+      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "čest(i|o)? (je )?izbor", "gosti (često )?traže", "često traže", "bitan deo ponude", "ceniti vaše pohvale", "što nam je važno", "Ravi će", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
       // Macedonian
-      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "(ни|нè|нѐ) значат", "значат многу", "му (го )?кажеме на", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
+      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "(ни|нè|нѐ) значат", "значат многу", "му (го )?кажеме на", "често (ги |го |ја )?бараат", "му биде драго", "Рави ќе", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
     ].join("|"), "i");
     let replyText = '';
     const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the reply language given in the instructions below, in natural native phrasing, whatever language the review is written in. ${languageInstruction}` };
