@@ -447,6 +447,7 @@ Reply:`;
       "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
       "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
       "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
+      "лепо је чути", "lepo (je )?čuti", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
       // Macedonian
       "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте"
     ].join("|"), "i");
@@ -455,7 +456,7 @@ Reply:`;
     let chatMessages = [systemMessage, { role: 'user', content: prompt }];
     for (let attempt = 0; attempt < 3; attempt++) {
       const response = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: (language === 'en-US' || language === 'en-GB') ? 'gpt-4o-mini' : 'gpt-4.1',
         messages: chatMessages,
         max_tokens: styleLength.tokens + 80,
         temperature: 0.6
