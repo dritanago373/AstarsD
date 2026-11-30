@@ -69,7 +69,7 @@ const LANGUAGE_PROMPTS = {
   'de': 'Schreibe die Antwort auf Deutsch. Address the customer formally with "Sie". Use "wir" as the subject (for example "Wir freuen uns, dass ..."); never make a dish or drink the subject of "freut uns".',
   'fr': 'Écris la réponse en Français. Address the customer only with "vous" (never "tu") and speak as the business only with "nous" (never "on"). Never put a space before a full stop or a comma.',
   'es': 'Escribe la respuesta en Español. Address the customer formally with "usted" (never "tú" and never "ustedes"), and speak as the business with "nosotros" forms. Use correct noun genders (for example "nuestro affogato") and Spanish words, not English words such as "toppings".',
-  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" for foam, "me mish" for a meat topping). Never make a dish or drink the subject of a sentence about our feelings.',
+  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" only for the milk foam on coffee, never for beer, where you write "birra" or "birrë"; "me mish" for a meat topping). Never make a dish or drink the subject of a sentence about our feelings.',
   'bs': 'Napišite odgovor na Bosanskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'hr': 'Napišite odgovor na Hrvatskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'sr': 'Napišite odgovor na srpskom jeziku. Write ONLY in Latin script (latinica), never in Cyrillic, not even one letter. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je". Use correct words (for example "parkiranje", not "parking").',
@@ -422,7 +422,7 @@ Instructions:
 - ${styleTone}
 - Do not add a signature or sign-off at the end (it is added automatically)
 - ${languageInstruction}
-- IMPORTANT: The reply MUST be in the same language as the review, written as natural, native-sounding text, not translated from English.
+- IMPORTANT: Write the reply in the reply language given above, no matter what language the review is in. Write natural, native-sounding text, not text translated from English.
 
 Reply:`;
 
@@ -447,17 +447,17 @@ Reply:`;
       // Spanish
       "(lamentamos|nos alegra) (saber|escuchar|oír)", "siempre buscamos mejorar", "agradecemos (tus|sus) comentarios", "gracias por (destacar|compartir)",
       // Albanian
-      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)",
+      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)", "gjithmonë i kujdesshëm", "shumë e vlerësojnë", "shumë klientë",
       // Bosnian / Croatian / Serbian
       "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
       "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
       "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
-      "лепо је чути", "lepo (je )?čuti", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
+      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
       // Macedonian
-      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
+      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "(ни|нè|нѐ) значат", "значат многу", "му (го )?кажеме на", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
     ].join("|"), "i");
     let replyText = '';
-    const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` };
+    const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the reply language given in the instructions below, in natural native phrasing, whatever language the review is written in. ${languageInstruction}` };
     let chatMessages = [systemMessage, { role: 'user', content: prompt }];
     for (let attempt = 0; attempt < 3; attempt++) {
       const response = await openai.chat.completions.create({
