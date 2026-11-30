@@ -414,14 +414,15 @@ Instructions:
 - Never write that something is popular, often requested, often chosen, a favorite, a classic or a "must" with guests or customers, in any wording, unless the review says so. Wrong: "a popular choice among our guests", "something guests often ask for". Right: just thank the customer for what they said.
 - Never say how an employee feels and never speak on behalf of an employee. Wrong: "Ravi will be delighted", "Ravi will appreciate your kind words". Right: do not mention any employee's reaction at all.
 - Never add details the customer did not write (for example how a dish was prepared, or items and ingredients they did not mention). Only refer to what is in the review.
-- Never name a specific dish, drink or variant for the customer to try. A general invitation such as "next time we would be happy to recommend another option" is allowed.
-- Thank the customer simply and naturally. Never write that their praise or feedback is "precious", "valuable" or "important" to us.
+- Never name a specific dish, drink or variant for the customer to try. A general invitation such as "next time we would be happy to recommend another option" is allowed. Do not offer recommendations or help choosing food or drinks, and do not call our dishes or drinks "a good choice" unless the customer said so.
+- Thank the customer simply and naturally, and only once in the reply. Never write that their praise or feedback is "precious", "valuable" or "important" to us, and never write "we take your comments seriously" (that wording is only for accusations).
 - First find the customer's main complaint and answer it directly in one short sentence, in their own terms. Do not name an unrelated item as the problem. If the complaint is about how staff treated them, say you are sorry the way it was handled left them feeling unwelcome, without blaming staff and without admitting fault.
-- Never say or suggest that quality, taste, service or anything else has improved, is improved, or will be improved, unless the review says so.
+- Never say that quality, taste, service or anything else has already improved or been changed, unless the review says so. Saying that feedback helps the business improve is fine.
 - Speak about the business with certainty. Do not use "may", "might" or "perhaps" about the business's own quality or service.
 - Never call a dish, drink or service special, unique, exceptional or excellent unless the customer used that word. Repeat only what the customer said.
 - Never use words that show the customer's gender (for example gendered adjectives or past participles about the customer, in languages that have them). Rephrase so no gender is needed.
-- If the customer liked some things and disliked others, mention what they liked as well as the problem.
+- Apologize only for what the customer complained about, never for something they called fine or good. Describe the problem exactly as the customer wrote it, without changing the facts.
+- If the customer liked some things and disliked others, you must mention at least one thing they liked, by name, as well as the problem. Do not leave out what they praised.
 - Do not say that a dish or drink "sounds" good or great. The customer has already had it.
 - Never say that something "should not have happened" or "should have been explained" differently, because the business has not checked what happened.
 - Do not use emojis.
@@ -460,7 +461,7 @@ Reply:`;
       "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
       "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
       "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
-      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "uzeti u obzir", "uzmemo u obzir", "izdvojili (vreme|vrijeme)", "odnos(om|a)? mleka", "čest(i|o)? (je )?izbor", "gosti (često )?traže", "često traže", "bitan deo ponude", "ceniti vaše pohvale", "što nam je važno", "Ravi će", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
+      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "važno da znamo", "nam je (važno|bitno|značajno|dragoceno)", "uzeti u obzir", "uzmemo u obzir", "izdvojili (vreme|vrijeme)", "odnos(om|a)? mleka", "čest(i|o)? (je )?izbor", "gosti (često )?traže", "često traže", "bitan deo ponude", "ceniti vaše pohvale", "što nam je važno", "Ravi će", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
       // Macedonian
       "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "(ни|нè|нѐ) значат", "значат многу", "му (го )?кажеме на", "често (ги |го |ја )?бараат", "му биде драго", "Рави ќе", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
     ].join("|"), "i");
