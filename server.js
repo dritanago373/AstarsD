@@ -72,8 +72,8 @@ const LANGUAGE_PROMPTS = {
   'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" for foam, "me mish" for a meat topping). Never make a dish or drink the subject of a sentence about our feelings.',
   'bs': 'Napišite odgovor na Bosanskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'hr': 'Napišite odgovor na Hrvatskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
-  'sr': 'Напишите одговор на Српском. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je". Use correct words (for example "parkiranje", not "parking").',
-  'mk': 'Напишете одговор на Македонски. Address the customer formally with "Вие/ваш" and speak as the business with "ние/наш". Keep sentences short and simple, with correct gender agreement and word order ("Се радуваме", "дека ќе"). To apologize write "Ни е жал што ..." (never "Не сме задоволни"). To invite contact write exactly "Обратете ни се директно" (never "контактирајте нè").',
+  'sr': 'Napišite odgovor na srpskom jeziku. Write ONLY in Latin script (latinica), never in Cyrillic, not even one letter. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je". Use correct words (for example "parkiranje", not "parking").',
+  'mk': 'Напишете одговор на Македонски. Address the customer formally with "Вие/ваш" and speak as the business with "ние/наш". Keep sentences short and simple, with correct gender agreement and word order ("Се радуваме", "дека ќе"). To apologize write "Ни е жал што ..." (never "Не сме задоволни"). To invite contact write exactly "Обратете ни се директно" (never "контактирајте нè"). Always write the polite you with a capital letter: "Вие", "Ви", "Ваш", "Вашето", "Вашиот". Never make a dish or drink the subject of "ни е драго". Never say you are sorry about something the customer called fine or good. Use "беше" (not "бил") and plural verbs for plural things.',
 };
 
 // ============ EMAIL TRANSPORTER – SMTP from .env ============
@@ -373,6 +373,11 @@ function withSignature(text, businessName, language = 'en-US') {
   return `${text}\n\n${sign}`;
 }
 
+const SR_CYR_TO_LAT = { 'А':'A','Б':'B','В':'V','Г':'G','Д':'D','Ђ':'Đ','Е':'E','Ж':'Ž','З':'Z','И':'I','Ј':'J','К':'K','Л':'L','Љ':'Lj','М':'M','Н':'N','Њ':'Nj','О':'O','П':'P','Р':'R','С':'S','Т':'T','Ћ':'Ć','У':'U','Ф':'F','Х':'H','Ц':'C','Ч':'Č','Џ':'Dž','Ш':'Š','а':'a','б':'b','в':'v','г':'g','д':'d','ђ':'đ','е':'e','ж':'ž','з':'z','и':'i','ј':'j','к':'k','л':'l','љ':'lj','м':'m','н':'n','њ':'nj','о':'o','п':'p','р':'r','с':'s','т':'t','ћ':'ć','у':'u','ф':'f','х':'h','ц':'c','ч':'č','џ':'dž','ш':'š' };
+function serbianToLatin(text) {
+  return text.replace(/[\u0400-\u04FF]/g, ch => SR_CYR_TO_LAT[ch] !== undefined ? SR_CYR_TO_LAT[ch] : ch);
+}
+
 async function generateAIReply(reviewContent, rating, language = 'en-US', style = {}, businessName = '') {
   try {
     const languageInstruction = LANGUAGE_PROMPTS[language] || LANGUAGE_PROMPTS['en-US'];
@@ -449,7 +454,7 @@ Reply:`;
       "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
       "лепо је чути", "lepo (je )?čuti", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
       // Macedonian
-      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте"
+      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
     ].join("|"), "i");
     let replyText = '';
     const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` };
@@ -462,6 +467,8 @@ Reply:`;
         temperature: 0.6
       });
       replyText = response.choices[0].message.content.trim();
+      // Serbian is always written in Latin script, so turn any Cyrillic letters into Latin (no extra AI call).
+      if (language === 'sr') replyText = serbianToLatin(replyText);
       const hit = replyText.match(bannedPhrases);
       if (!hit) break;
       // Tell the AI exactly which phrase it used and ask for a new version.
@@ -499,7 +506,7 @@ Reply:`;
       'sq': `Faleminderit për vlerësimin tuaj me ${rating} yje. E vlerësojmë reagimin tuaj dhe do ta përdorim për të përmirësuar shërbimet tona.`,
       'bs': `Hvala vam za vašu ocjenu od ${rating} zvjezdica. Cijenimo vašu povratnu informaciju i koristit ćemo je za poboljšanje naših usluga.`,
       'hr': `Hvala vam za vašu ocjenu od ${rating} zvjezdica. Cijenimo vašu povratnu informaciju i koristit ćemo je za poboljšanje naših usluga.`,
-      'sr': `Хвала вам за вашу оцену од ${rating} звездица. Ценимо вашу повратну информацију и користићемо је за побољшање наших услуга.`,
+      'sr': `Hvala vam za vašu ocenu od ${rating} zvezdica. Cenimo vašu povratnu informaciju i koristićemo je za poboljšanje naših usluga.`,
       'mk': `Ви благодариме за вашата оценка од ${rating} ѕвезди. Ја цениме вашата повратна информација и ќе ја искористиме за подобрување на нашите услуги.`
     };
     return { success: false, content: withSignature(fallbackReplies[language] || fallbackReplies['en-US'], businessName, language), language };
