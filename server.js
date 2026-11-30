@@ -400,7 +400,7 @@ Instructions:
 - Always speak as "we" (the business), never as "I". Do not switch between "I" and "we".
 - Do not repeat private details from the review back to the customer (for example who they came with or their plans for another visit).
 - Do not praise the business yourself (for example "we take pride in...") and do not add jokes, slogans or filler lines.
-- For a mixed or 3-4 star review that mentions something that went wrong, name the problem plainly and say it is not the standard the business wants. Do not just call it feedback. Do not invite them to contact the business.
+- For a mixed or 3-4 star review that mentions something that went wrong, name the problem plainly and say you are sorry it did not meet their expectations. Do not say or imply that it is below the business's standard. Do not just call it feedback. Do not invite them to contact the business.
 - Write like a real person speaking professionally, not like a corporate advertisement or an AI assistant.
 - Avoid exaggerated expressions such as "absolutely thrilled" or "incredibly delighted". Keep praise natural and calm.
 - Vary the sentence structure. Do not use the same pattern every time.
@@ -419,10 +419,12 @@ Instructions:
 - First find the customer's main complaint and answer it directly in one short sentence, in their own terms. Do not name an unrelated item as the problem. If the complaint is about how staff treated them, say you are sorry the way it was handled left them feeling unwelcome, without blaming staff and without admitting fault.
 - Never say that quality, taste, service or anything else has already improved or been changed, unless the review says so. Saying that feedback helps the business improve is fine.
 - Speak about the business with certainty. Do not use "may", "might" or "perhaps" about the business's own quality or service.
-- Never call a dish, drink or service special, unique, exceptional or excellent unless the customer used that word. Repeat only what the customer said.
+- Never call a dish, drink or service special, unique, exceptional, excellent, a highlight or a standout unless the customer used that word. Repeat only what the customer said.
 - Never use words that show the customer's gender (for example gendered adjectives or past participles about the customer, in languages that have them). Rephrase so no gender is needed.
 - Apologize only for what the customer complained about, never for something they called fine or good. Describe the problem exactly as the customer wrote it, without changing the facts.
-- If the customer liked some things and disliked others, you must mention at least one thing they liked, by name, as well as the problem. Do not leave out what they praised.
+- If the customer says they wish they had ordered or chosen something else, that was their own choice: do not apologize for it and do not treat it as a problem. At most you may say that next time we would be happy to recommend another option.
+- Never promise to fix, change, improve or look into a specific thing (for example "we will look into this", "we will work on improving our communication"). The general line that feedback helps the business improve is allowed.
+- If the customer liked some things and disliked others, you must mention at least one thing they liked, by name, as well as the problem. Do not leave out what they praised, even when the review is mostly negative.
 - Do not say that a dish or drink "sounds" good or great. The customer has already had it.
 - Never say that something "should not have happened" or "should have been explained" differently, because the business has not checked what happened.
 - Do not use emojis.
@@ -443,7 +445,7 @@ Reply:`;
       "your feedback is important", "appreciate you taking the time", "appreciate your (feedback|kind words|comments)",
       "hit the (spot|mark)", "means? a lot", "can.t wait to see you", "take pride", "put a lot of care",
       "disappointing to hear", "we strive", "fell short", "missed the mark", "(trust|satisfaction) is important to us",
-      "warms? our hearts?", "take (them|that|this) on board",
+      "warms? our hearts?", "take (them|that|this) on board", "look(ing)? into (this|that|it)", "work(ing)? on improving", "(we.ll|we will) (definitely |certainly )?(address|fix) ",
       // Italian
       "ci dispiace (sapere|sentire)", "siamo lieti di (sapere|sentire)", "è un piacere (sapere|sentire)",
       "grazie (per|del)[a-zà-ù ]{0,20}(feedback|recensione|commento)", "ci aiuta a migliorare", "ci impegniamo sempre", "soddisfazione è importante",
@@ -461,16 +463,19 @@ Reply:`;
       "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
       "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
       "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
-      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "važno da znamo", "nam je (važno|bitno|značajno|dragoceno)", "uzeti u obzir", "uzmemo u obzir", "izdvojili (vreme|vrijeme)", "odnos(om|a)? mleka", "čest(i|o)? (je )?izbor", "gosti (često )?traže", "često traže", "bitan deo ponude", "ceniti vaše pohvale", "što nam je važno", "Ravi će", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
+      "лепо је чути", "lepo (je )?čuti", "nam znači", "znači nam", "vam zahvaljuje", "lijepo (je )?čuti", "mnogo (nam )?znači", "cenimo što ste", "cijenimo što ste", "važno (nam je )?čuti", "mogao biti bolji", "mogla biti bolja", "svakako nešto na čemu", "važno da znamo", "nam je (važan|važno|bitan|bitno|značajan|značajno|dragocen|dragoceno)", "često pohvalj", "zaista često", "uzeti u obzir", "uzmemo u obzir", "izdvojili (vreme|vrijeme)", "odnos(om|a)? mleka", "čest(i|o)? (je )?izbor", "gosti (često )?traže", "često traže", "bitan deo ponude", "ceniti vaše pohvale", "što nam je važno", "Ravi će", "(će|ce) sigurno biti (srećan|sretan|zadovoljan)",
       // Macedonian
       "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте", "издвоивте време", "(ни|нè|нѐ) значи", "(ни|нè|нѐ) значат", "значат многу", "му (го )?кажеме на", "често (ги |го |ја )?бараат", "му биде драго", "Рави ќе", "значи многу", "(го|ја|ги) цениме", "важно ни е", "ви благодариме што"
     ].join("|"), "i");
     let replyText = '';
     const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the reply language given in the instructions below, in natural native phrasing, whatever language the review is written in. ${languageInstruction}` };
     let chatMessages = [systemMessage, { role: 'user', content: prompt }];
+    // Thank-you words in every language: a reply with two or more is asked to be rewritten once.
+    const thankWords = /(?<!\p{L})(thank(?:s| you)?|grazie|ringrazi\p{L}*|dank(?:e|en|eschön)?|merci|remerci\p{L}*|gracias|agradec\p{L}*|faleminderit|falënderoj\p{L}*|hvala|zahvalj\p{L}*|благодар\p{L}*)(?!\p{L})/giu;
+    let thanksRetried = false;
     for (let attempt = 0; attempt < 3; attempt++) {
       const response = await openai.chat.completions.create({
-        model: (language === 'en-US' || language === 'en-GB') ? 'gpt-4o-mini' : 'gpt-4.1',
+        model: 'gpt-4.1',
         messages: chatMessages,
         max_tokens: styleLength.tokens + 80,
         temperature: 0.6
@@ -479,7 +484,13 @@ Reply:`;
       // Serbian is always written in Latin script, so turn any Cyrillic letters into Latin (no extra AI call).
       if (language === 'sr') replyText = serbianToLatin(replyText);
       const hit = replyText.match(bannedPhrases);
-      if (!hit) break;
+      const thankCount = (replyText.match(thankWords) || []).length;
+      if (!hit && (thankCount < 2 || thanksRetried)) break;
+      if (!hit) {
+        thanksRetried = true;
+        chatMessages = [systemMessage, { role: 'user', content: prompt }, { role: 'assistant', content: replyText }, { role: 'user', content: 'That reply thanks the customer more than once. Rewrite it with only one thank-you. Follow all the earlier instructions. Reply with the reply text only.' }];
+        continue;
+      }
       // Tell the AI exactly which phrase it used and ask for a new version.
       chatMessages = [
         systemMessage,
