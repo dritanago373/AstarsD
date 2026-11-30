@@ -64,16 +64,16 @@ const SUPPORTED_LANGUAGES = {
 
 const LANGUAGE_PROMPTS = {
   'en-US': 'Write the reply in American English.',
-  'en-GB': 'Write the reply in British English.',
-  'it': 'Scrivi la risposta in Italiano.',
-  'de': 'Schreibe die Antwort auf Deutsch.',
-  'fr': 'Écris la réponse en Français.',
-  'es': 'Escribe la respuesta en Español.',
-  'sq': 'Shkruani përgjigjen në Shqip.',
-  'bs': 'Napišite odgovor na Bosanskom.',
-  'hr': 'Napišite odgovor na Hrvatskom.',
-  'sr': 'Напишите одговор на Српском.',
-  'mk': 'Напишете одговор на Македонски.',
+  'en-GB': 'Write the reply in British English, using British spelling.',
+  'it': 'Scrivi la risposta in Italiano. Address the customer formally with "Lei" (never "tu") and speak as the business with "noi". Use correct, natural Italian words (for example "spesa minima", not "minimo speso").',
+  'de': 'Schreibe die Antwort auf Deutsch. Address the customer formally with "Sie". Use "wir" as the subject (for example "Wir freuen uns, dass ..."); never make a dish or drink the subject of "freut uns".',
+  'fr': 'Écris la réponse en Français. Address the customer only with "vous" (never "tu") and speak as the business only with "nous" (never "on"). Never put a space before a full stop or a comma.',
+  'es': 'Escribe la respuesta en Español. Address the customer formally with "usted" (never "tú" and never "ustedes"), and speak as the business with "nosotros" forms. Use correct noun genders (for example "nuestro affogato") and Spanish words, not English words such as "toppings".',
+  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" for foam, "me mish" for a meat topping). Never make a dish or drink the subject of a sentence about our feelings.',
+  'bs': 'Napišite odgovor na Bosanskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
+  'hr': 'Napišite odgovor na Hrvatskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
+  'sr': 'Напишите одговор на Српском. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je". Use correct words (for example "parkiranje", not "parking").',
+  'mk': 'Напишете одговор на Македонски. Address the customer formally with "Вие/ваш" and speak as the business with "ние/наш". Keep sentences short and simple, with correct gender agreement and word order ("Се радуваме", "дека ќе"). To apologize write "Ни е жал што ..." (never "Не сме задоволни"). To invite contact write exactly "Обратете ни се директно" (never "контактирајте нè").',
 };
 
 // ============ EMAIL TRANSPORTER – SMTP from .env ============
@@ -353,9 +353,23 @@ const REPLY_LENGTHS = {
 // Adds the signature at the end of a reply:
 //   <Business name>
 //   Customer Service Team
-function withSignature(text, businessName) {
+const SIGNATURE_TEAM = {
+  'en-US': 'Customer Service Team',
+  'en-GB': 'Customer Service Team',
+  'it': 'Il team del servizio clienti',
+  'de': 'Ihr Kundenserviceteam',
+  'fr': "L'équipe du service client",
+  'es': 'El equipo de atención al cliente',
+  'sq': 'Ekipi i shërbimit ndaj klientit',
+  'bs': 'Tim za korisničku podršku',
+  'hr': 'Tim za korisničku podršku',
+  'sr': 'Tim za korisničku podršku',
+  'mk': 'Тим за корисничка поддршка',
+};
+function withSignature(text, businessName, language = 'en-US') {
   const name = String(businessName || '').trim();
-  const sign = name ? `${name}\nCustomer Service Team` : 'Customer Service Team';
+  const team = SIGNATURE_TEAM[language] || SIGNATURE_TEAM['en-US'];
+  const sign = name ? `${name}\n${team}` : team;
   return `${text}\n\n${sign}`;
 }
 
@@ -377,7 +391,7 @@ Review: ${hasText ? `"${reviewContent}"` : '(no text, rating only)'}
 Instructions:
 - ${toneInstruction}
 - Respond to what the customer actually said, not just the star rating. Mention one or two specific details from the review.
-- Start the reply directly with a specific detail from the review (a dish, a person, a moment). Never start with a stock phrase. These phrases are banned anywhere in the reply: "Thank you for your feedback", "Thank you for your review", "Thanks for sharing", "I appreciate your feedback", "I appreciate you taking the time", "Your feedback is important", "I'm glad to hear", "It's great to hear", "It's awesome to hear", "I'm sorry to hear", "hit the spot", "hit the mark", "means a lot", "can't wait to see you".
+- Start the reply directly with a specific detail from the review (a dish, a person, a moment). Never start with a stock phrase. These phrases are banned anywhere in the reply: "Thank you for your feedback", "Thank you for your review", "Thanks for sharing", "I appreciate your feedback", "I appreciate you taking the time", "Your feedback is important", "I'm glad to hear", "It's great to hear", "It's awesome to hear", "I'm sorry to hear", "hit the spot", "hit the mark", "means a lot", "can't wait to see you", "pleased to hear", "lovely to hear", "fantastic to hear", "sorry to learn", "Thank you for sharing your experience", "We appreciate your kind words", "take that on board". The same applies in every language: never use the local equivalent of any of these phrases (for example "we are glad to hear", "we are sorry to hear", "it is a pleasure to hear", "thank you for your feedback", "your satisfaction is important to us", "we always strive").
 - Always speak as "we" (the business), never as "I". Do not switch between "I" and "we".
 - Do not repeat private details from the review back to the customer (for example who they came with or their plans for another visit).
 - Do not praise the business yourself (for example "we take pride in...") and do not add jokes, slogans or filler lines.
@@ -391,6 +405,12 @@ Instructions:
 - In a negative review, do not admit fault or agree that the business did something wrong (no "we fell short", "we missed the mark", "it's clear we failed", "we strive for..."). Say you are sorry the visit was not a good experience for them, and invite them to contact the business directly so it can look into it.
 - If the review accuses the business of a crime, fraud, theft, illegal activity or a serious safety problem: do not repeat the accusation, do not confirm it or deny it, and do not argue. Say briefly that concerns like this are taken seriously and invite the person to contact the business directly. Keep it to 2 short sentences.
 - Use at most one exclamation mark, and only for a clearly positive review.
+- Only mention food, drinks or services that the customer says they actually tried or used. Something the customer only mentions as available (for example "you can also buy tiramisu") is not something they tried: never say they enjoyed, tried or liked it.
+- Do not call any item a favorite, a specialty or popular unless the review says so.
+- Never say how an employee feels and never speak on behalf of an employee (for example "Ravi will be delighted").
+- If the customer liked some things and disliked others, mention what they liked as well as the problem.
+- Do not say that a dish or drink "sounds" good or great. The customer has already had it.
+- Never say that something "should not have happened" or "should have been explained" differently, because the business has not checked what happened.
 - Do not use emojis.
 - Never go over ${styleLength.words} words.
 - ${styleLength.text}
@@ -401,7 +421,35 @@ Instructions:
 
 Reply:`;
 
-    const bannedPhrases = /(great|awesome|nice|wonderful) to hear|glad to hear|sorry to hear|thanks? for sharing|your feedback is important|appreciate you taking the time|appreciate your feedback|hit the (spot|mark)|means? a lot|can't wait to see you|can.t wait to see you|take pride|put a lot of care|disappointing to hear|we strive|fell short|missed the mark|(trust|satisfaction) is important to us|warms? our hearts?/i;
+    const bannedPhrases = new RegExp([
+      // English (US and UK)
+      "(great|awesome|nice|wonderful|lovely|fantastic) to hear",
+      "(glad|pleased|delighted|happy|thrilled|sorry|saddened) to (hear|learn)",
+      "thank(s| you)? for (your (review|feedback|comments?|kind words)|sharing)",
+      "your feedback is important", "appreciate you taking the time", "appreciate your (feedback|kind words|comments)",
+      "hit the (spot|mark)", "means? a lot", "can.t wait to see you", "take pride", "put a lot of care",
+      "disappointing to hear", "we strive", "fell short", "missed the mark", "(trust|satisfaction) is important to us",
+      "warms? our hearts?", "take (them|that|this) on board",
+      // Italian
+      "ci dispiace (sapere|sentire)", "siamo lieti di (sapere|sentire)", "è un piacere (sapere|sentire)",
+      "grazie (per|del)[a-zà-ù ]{0,20}(feedback|recensione|commento)", "ci aiuta a migliorare", "ci impegniamo sempre", "soddisfazione è importante",
+      // German
+      "(freut|tut) uns (sehr )?(zu hören|leid zu hören)", "(schön|toll) zu hören", "vielen dank für ihr[a-zäöüß ]{0,15}(feedback|bewertung|rückmeldung|kommentar)",
+      "wir legen (großen |grossen )?wert", "zufriedenheit ist uns wichtig", "wir sind sicher, dass",
+      // French
+      "(désolés?|ravis?|heureux|heureuses?) d['’]apprendre", "il est important pour nous", "merci d['’]avoir pris le temps",
+      "merci pour votre (retour|avis|commentaire)", "retour positif", "nous nous efforçons", "rectifier cela",
+      // Spanish
+      "(lamentamos|nos alegra) (saber|escuchar|oír)", "siempre buscamos mejorar", "agradecemos (tus|sus) comentarios", "gracias por (destacar|compartir)",
+      // Albanian
+      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)",
+      // Bosnian / Croatian / Serbian
+      "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
+      "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
+      "хвала вам што сте поделили", "задовољство нам је (чути|знати)",
+      // Macedonian
+      "задоволство ни е важно", "ние секогаш", "секогаш се труд", "ви благодариме за (вашиот коментар|вашето искуство)", "споделивте"
+    ].join("|"), "i");
     let replyText = '';
     const systemMessage = { role: 'system', content: `You are the owner or manager of a small local business, personally replying to a customer review. Your replies sound like a real person wrote them: natural, calm and sincere, never like marketing copy or an AI assistant. You write in the EXACT SAME LANGUAGE as the review you are responding to, in natural native phrasing. ${languageInstruction}` };
     let chatMessages = [systemMessage, { role: 'user', content: prompt }];
@@ -432,25 +480,28 @@ Reply:`;
       if (cleaned && !/^(she|he|they|her|his|their|it|this|that)\b/i.test(cleaned)) replyText = cleaned;
     }
     // Keep only the first exclamation mark; turn any others into full stops.
+    // A removed mark also removes the space before it (French writes "bientôt !").
     let seenExclamation = false;
-    replyText = replyText.replace(/!/g, () => { if (seenExclamation) return '.'; seenExclamation = true; return '!'; });
-    return { success: true, content: withSignature(replyText, businessName), language };
+    replyText = replyText.replace(/(\s*)!/g, (match) => { if (seenExclamation) return '.'; seenExclamation = true; return match; });
+    // Macedonian: "контактирајте нè" (contact us) is easily read as "do not contact", so use a clear wording.
+    if (language === 'mk') replyText = replyText.replace(/(контактирајте|контактирате)\s+(не|нè|нѐ)\s+/gi, 'обратете ни се ');
+    return { success: true, content: withSignature(replyText, businessName, language), language };
   } catch (error) {
     console.error('OpenAI Error:', error);
     const fallbackReplies = {
       'en-US': `Thank you for your ${rating}-star review. We appreciate your feedback and will use it to improve our services.`,
       'en-GB': `Thank you for your ${rating}-star review. We appreciate your feedback and will use it to improve our services.`,
-      'it': `Grazie per la tua recensione da ${rating} stelle. Apprezziamo il tuo feedback e lo useremo per migliorare i nostri servizi.`,
+      'it': `Grazie per la Sua recensione da ${rating} stelle. Apprezziamo il Suo feedback e lo useremo per migliorare i nostri servizi.`,
       'de': `Vielen Dank für Ihre ${rating}-Sterne-Bewertung. Wir schätzen Ihr Feedback und werden es nutzen, um unsere Dienstleistungen zu verbessern.`,
       'fr': `Merci pour votre avis ${rating} étoiles. Nous apprécions vos commentaires et les utiliserons pour améliorer nos services.`,
-      'es': `Gracias por tu reseña de ${rating} estrellas. Apreciamos tus comentarios y los usaremos para mejorar nuestros servicios.`,
+      'es': `Gracias por su reseña de ${rating} estrellas. Apreciamos sus comentarios y los usaremos para mejorar nuestros servicios.`,
       'sq': `Faleminderit për vlerësimin tuaj me ${rating} yje. E vlerësojmë reagimin tuaj dhe do ta përdorim për të përmirësuar shërbimet tona.`,
       'bs': `Hvala vam za vašu ocjenu od ${rating} zvjezdica. Cijenimo vašu povratnu informaciju i koristit ćemo je za poboljšanje naših usluga.`,
       'hr': `Hvala vam za vašu ocjenu od ${rating} zvjezdica. Cijenimo vašu povratnu informaciju i koristit ćemo je za poboljšanje naših usluga.`,
       'sr': `Хвала вам за вашу оцену од ${rating} звездица. Ценимо вашу повратну информацију и користићемо је за побољшање наших услуга.`,
       'mk': `Ви благодариме за вашата оценка од ${rating} ѕвезди. Ја цениме вашата повратна информација и ќе ја искористиме за подобрување на нашите услуги.`
     };
-    return { success: false, content: withSignature(fallbackReplies[language] || fallbackReplies['en-US'], businessName), language };
+    return { success: false, content: withSignature(fallbackReplies[language] || fallbackReplies['en-US'], businessName, language), language };
   }
 }
 
