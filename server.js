@@ -69,7 +69,7 @@ const LANGUAGE_PROMPTS = {
   'de': 'Schreibe die Antwort auf Deutsch. Address the customer formally with "Sie". Use "wir" as the subject (for example "Wir freuen uns, dass ..."); never make a dish or drink the subject of "freut uns".',
   'fr': 'Écris la réponse en Français. Address the customer only with "vous" (never "tu") and speak as the business only with "nous" (never "on"). Never put a space before a full stop or a comma.',
   'es': 'Escribe la respuesta en Español. Address the customer formally with "usted" (never "tú" and never "ustedes"), and speak as the business with "nosotros" forms. Use correct noun genders (for example "nuestro affogato") and Spanish words, not English words such as "toppings".',
-  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" only for the milk foam on coffee, never for beer, where you write "birra" or "birrë"; "me mish" for a meat topping). For the amount of milk in coffee write "sasia e qumështit", never "raporti i qumështit". Never make a dish or drink the subject of a sentence about our feelings.',
+  'sq': 'Shkruani përgjigjen në Shqip. Address the customer formally with "ju". Speak as the business only with "ne/na" (never "unë/më"). Use Albanian words, not English words (for example "shkumë" only for the milk foam on coffee, never for beer, where you write "birra" or "birrë"; "me mish" for a meat topping). Write "shkuma" (never "shkumja") for the foam. Only if the review itself talks about the milk in coffee, write "sasia e qumështit" (never "raporti i qumështit"); otherwise do not mention milk. Never make a dish or drink the subject of a sentence about our feelings.',
   'bs': 'Napišite odgovor na Bosanskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'hr': 'Napišite odgovor na Hrvatskom. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je".',
   'sr': 'Napišite odgovor na srpskom jeziku. Write ONLY in Latin script (latinica), never in Cyrillic, not even one letter. Address the customer formally with "vi/vaš" and speak as the business with "mi/naš". Keep sentences short and simple, with correct gender and case agreement. Never make a dish or drink the subject of "drago nam je". Use correct words (for example "parkiranje", not "parking").',
@@ -413,6 +413,9 @@ Instructions:
 - Only mention food, drinks or services that the customer says they actually tried or used. Something the customer only mentions as available (for example "you can also buy tiramisu") is not something they tried: never say they enjoyed, tried or liked it.
 - Never write that something is popular, often requested, often chosen, a favorite, a classic or a "must" with guests or customers, in any wording, unless the review says so. Wrong: "a popular choice among our guests", "something guests often ask for". Right: just thank the customer for what they said.
 - Never say how an employee feels and never speak on behalf of an employee. Wrong: "Ravi will be delighted", "Ravi will appreciate your kind words". Right: do not mention any employee's reaction at all.
+- Never add details the customer did not write (for example how a dish was prepared, or items and ingredients they did not mention). Only refer to what is in the review.
+- Never name a specific dish, drink or variant for the customer to try. A general invitation such as "next time we would be happy to recommend another option" is allowed.
+- Thank the customer simply and naturally. Never write that their praise or feedback is "precious", "valuable" or "important" to us.
 - If the customer liked some things and disliked others, mention what they liked as well as the problem.
 - Do not say that a dish or drink "sounds" good or great. The customer has already had it.
 - Never say that something "should not have happened" or "should have been explained" differently, because the business has not checked what happened.
@@ -447,7 +450,7 @@ Reply:`;
       // Spanish
       "(lamentamos|nos alegra) (saber|escuchar|oír)", "siempre buscamos mejorar", "agradecemos (tus|sus) comentarios", "gracias por (destacar|compartir)",
       // Albanian
-      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)", "gjithmonë i kujdesshëm", "shumë e vlerësojnë", "shumë klientë", "të kërkuara nga klientët", "gjithmonë të kërkuara", "raport[a-zë]* e? ?qumësht",
+      "do të kemi parasysh", "e vlerësojmë reagimin", "faleminderit për (komentin|reagimin)", "gjithmonë i kujdesshëm", "shumë e vlerësojnë", "shumë klientë", "të kërkuara nga klientët", "shkumj", "gjithmonë të kërkuara", "raport[a-zë]* e? ?qumësht",
       // Bosnian / Croatian / Serbian
       "hvala (vam )?što ste (podijelili|podelili)", "hvala na recenziji", "cijenimo (vašu )?povratnu", "cenimo (vašu )?povratnu",
       "vaša iskustva su nam važna", "zadovoljstvo nam je (čuti|znati)", "uvijek se trudimo", "uvek se trudimo", "hvala (vam )?što ste nam skrenuli",
