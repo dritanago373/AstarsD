@@ -188,6 +188,7 @@ const BusinessSchema = new mongoose.Schema({
   name: { type: String, required: true },
   platform: { type: String, enum: ['google', 'facebook', 'yelp', 'other'], default: 'other' },
   externalId: { type: String },
+  signature: { type: String, default: '' },  // optional sign-off, e.g. "Alex, Manager" (added by the code, never sent to the AI)
   accessToken: { type: String },
   googleAccount: { type: String },   // e.g. accounts/123 (set by "Connect with Google")
   googleLocation: { type: String },  // e.g. locations/456
@@ -366,9 +367,9 @@ const SIGNATURE_TEAM = {
   'sr': 'Tim za korisničku podršku',
   'mk': 'Тим за корисничка поддршка',
 };
-function withSignature(text, businessName, language = 'en-US') {
+function withSignature(text, businessName, language = 'en-US', signature = '') {
   const name = String(businessName || '').trim();
-  const team = SIGNATURE_TEAM[language] || SIGNATURE_TEAM['en-US'];
+  const team = String(signature || '').trim() || SIGNATURE_TEAM[language] || SIGNATURE_TEAM['en-US'];
   const sign = name ? `${name}\n${team}` : team;
   return `${text}\n\n${sign}`;
 }
@@ -378,7 +379,7 @@ function serbianToLatin(text) {
   return text.replace(/[\u0400-\u04FF]/g, ch => SR_CYR_TO_LAT[ch] !== undefined ? SR_CYR_TO_LAT[ch] : ch);
 }
 
-async function generateAIReply(reviewContent, rating, language = 'en-US', style = {}, businessName = '') {
+async function generateAIReply(reviewContent, rating, language = 'en-US', style = {}, businessName = '', signature = '') {
   try {
     const languageInstruction = LANGUAGE_PROMPTS[language] || LANGUAGE_PROMPTS['en-US'];
     const styleTone = REPLY_TONES[style.replyTone] || REPLY_TONES.Professional;
@@ -513,7 +514,7 @@ Reply:`;
     replyText = replyText.replace(/(\s*)!/g, (match) => { if (seenExclamation) return '.'; seenExclamation = true; return match; });
     // Macedonian: "контактирајте нè" (contact us) is easily read as "do not contact", so use a clear wording.
     if (language === 'mk') replyText = replyText.replace(/(контактирајте|контактирате)\s+(не|нè|нѐ)\s+/gi, 'обратете ни се ');
-    return { success: true, content: withSignature(replyText, businessName, language), language };
+    return { success: true, content: withSignature(replyText, businessName, language, signature), language };
   } catch (error) {
     console.error('OpenAI Error:', error);
     const fallbackReplies = {
@@ -529,7 +530,7 @@ Reply:`;
       'sr': `Hvala vam za vašu ocenu od ${rating} zvezdica. Cenimo vašu povratnu informaciju i koristićemo je za poboljšanje naših usluga.`,
       'mk': `Ви благодариме за вашата оценка од ${rating} ѕвезди. Ја цениме вашата повратна информација и ќе ја искористиме за подобрување на нашите услуги.`
     };
-    return { success: false, content: withSignature(fallbackReplies[language] || fallbackReplies['en-US'], businessName, language), language };
+    return { success: false, content: withSignature(fallbackReplies[language] || fallbackReplies['en-US'], businessName, language, signature), language };
   }
 }
 
@@ -1094,7 +1095,7 @@ app.post('/api/businesses', auth, async (req, res) => {
 // NEW: the app's "Edit business" calls PUT /api/businesses/:id, which did not exist
 app.put('/api/businesses/:id', auth, async (req, res) => {
   try {
-    const { name, platform, externalId } = req.body;
+    const { name, platform, externalId, signature } = req.body;
     const business = await Business.findOne({ _id: req.params.id, userId: req.user._id });
     if (!business) return res.status(404).json({ success: false, message: 'Business not found' });
 
@@ -1109,6 +1110,7 @@ app.put('/api/businesses/:id', auth, async (req, res) => {
       business.platform = platform;
     }
     if (externalId !== undefined) business.externalId = externalId;
+    if (signature !== undefined) business.signature = String(signature).trim().slice(0, 60);
 
     await business.save();
     res.json({ success: true, business });
@@ -1242,7 +1244,7 @@ async function syncBusinessReviews(user, business) {
     await review.save();
     newReviewsCount++;
 
-    const aiReply = await generateAIReply(review.content, review.rating, detectedLanguage, user, business.name);
+    const aiReply = await generateAIReply(review.content, review.rating, detectedLanguage, user, business.name, business.signature);
     const reply = new Reply({
       reviewId: review._id,
       userId: user._id,
@@ -1363,7 +1365,7 @@ app.post('/api/reviews', auth, checkAccess, async (req, res) => {
     review.isFake = fraudResult.isFake;
     await review.save();
 
-    const aiReply = await generateAIReply(content, rating, detectedLanguage, req.user, business.name);
+    const aiReply = await generateAIReply(content, rating, detectedLanguage, req.user, business.name, business.signature);
     const reply = new Reply({
       reviewId: review._id,
       userId: req.user._id,
@@ -1537,8 +1539,8 @@ app.post('/api/replies/:id/regenerate', auth, async (req, res) => {
       return res.status(403).json({ success: false, message: TRIAL_LIMIT_MESSAGE, trialLimitReached: true });
     }
     const targetLanguage = req.body.language || review.contentLanguage || 'en-US';
-    const replyBusiness = await Business.findById(review.businessId).select('name');
-    const newReply = await generateAIReply(review.content, review.rating, targetLanguage, req.user, replyBusiness ? replyBusiness.name : '');
+    const replyBusiness = await Business.findById(review.businessId).select('name signature');
+    const newReply = await generateAIReply(review.content, review.rating, targetLanguage, req.user, replyBusiness ? replyBusiness.name : '', replyBusiness ? replyBusiness.signature : '');
     reply.draft = newReply.content;
     reply.language = targetLanguage;
     reply.status = 'draft';
@@ -1651,8 +1653,8 @@ app.post('/api/webhook/review', async (req, res) => {
     review.isFake = fraudResult.isFake;
     await review.save();
 
-    const hookBusiness = await Business.findById(data.businessId).select('name');
-    const aiReply = await generateAIReply(data.content, data.rating, detectedLanguage, user, hookBusiness ? hookBusiness.name : '');
+    const hookBusiness = await Business.findById(data.businessId).select('name signature');
+    const aiReply = await generateAIReply(data.content, data.rating, detectedLanguage, user, hookBusiness ? hookBusiness.name : '', hookBusiness ? hookBusiness.signature : '');
     const reply = new Reply({
       reviewId: review._id,
       userId: user._id,
