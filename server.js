@@ -443,6 +443,7 @@ Reply:`;
       "(great|awesome|nice|wonderful|lovely|fantastic) to hear",
       "(glad|pleased|delighted|happy|thrilled|sorry|saddened) to (hear|learn)",
       "thank(s| you)? for (your( [a-z]+)? (review|feedback|comments?|kind words)|sharing)", "giv(e|ing) us a try", "for trying us", "tried us",
+      "\\bour favou?rites?", "favou?rite (among|with|of) our", "customer favou?rites?", "crowd.?pleaser", "popular",
       "your feedback is important", "appreciate you taking the time", "appreciate your (feedback|kind words|comments)",
       "hit the (spot|mark)", "means? a lot", "can.t wait to see you", "take pride", "put a lot of care",
       "disappointing to hear", "we strive", "fell short", "missed the mark", "(trust|satisfaction) is important to us",
