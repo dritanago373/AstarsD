@@ -129,7 +129,7 @@ async function sendVerificationEmail(to, code, businessName) {
     </head>
     <body>
       <div class="header">
-        <h1>&#9733; AstarsD</h1>
+        <img src="https://app.astarsd.app/email-logo.png" width="56" height="56" alt="AstarsD" style="display:block;margin:0 auto 10px;border:0;border-radius:14px"><h1 style="margin:0">AstarsD</h1>
       </div>
       <div class="content">
         <h2>Hello ${businessName || 'there'}! 👋</h2>
@@ -151,7 +151,7 @@ async function sendResetEmail(to, code, businessName) {
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
       <div style="background:#1A2A3A;color:#fff;padding:20px;text-align:center;border-radius:10px 10px 0 0">
-        <h1 style="margin:0">★ AstarsD</h1>
+        <img src="https://app.astarsd.app/email-logo.png" width="56" height="56" alt="AstarsD" style="display:block;margin:0 auto 10px;border:0;border-radius:14px"><h1 style="margin:0">AstarsD</h1>
       </div>
       <div style="background:#f5f5f5;padding:30px;border-radius:0 0 10px 10px">
         <h2>Hello ${businessName || 'there'},</h2>
@@ -167,7 +167,7 @@ async function sendNewReviewsEmail(to, count, businessName, bizName) {
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
       <div style="background:#1A2A3A;color:#fff;padding:20px;text-align:center;border-radius:10px 10px 0 0">
-        <h1 style="margin:0">&#9733; AstarsD</h1>
+        <img src="https://app.astarsd.app/email-logo.png" width="56" height="56" alt="AstarsD" style="display:block;margin:0 auto 10px;border:0;border-radius:14px"><h1 style="margin:0">AstarsD</h1>
       </div>
       <div style="background:#f5f5f5;padding:30px;border-radius:0 0 10px 10px">
         <h2>Hello ${businessName || 'there'},</h2>
