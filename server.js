@@ -653,7 +653,7 @@ async function fetchExternalReviews(business) {
       const placeId = business.externalId;
       if (!apiKey) { console.error('❌ GOOGLE_API_KEY not set'); return []; }
       if (!placeId) { console.error('❌ No Place ID'); return []; }
-      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${apiKey}&fields=name,rating,reviews,user_ratings_total`;
+      const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${apiKey}&fields=name,rating,reviews,user_ratings_total&reviews_no_translations=true`;
       const response = await fetch(url);
       const data = await response.json();
       if (data.status !== 'OK') {
@@ -669,7 +669,7 @@ async function fetchExternalReviews(business) {
           reviewerName: rv.authorAttribution?.displayName || 'Anonymous',
           reviewerEmail: '',
           rating: rv.rating || 0,
-          content: rv.text?.text || rv.originalText?.text || '',
+          content: rv.originalText?.text || rv.text?.text || '',
           platform: 'google',
         }));
       }
