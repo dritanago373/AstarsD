@@ -257,6 +257,7 @@ const trialLimitReached = async (user) => {
   const used = await Reply.countDocuments({ userId: user._id });
   return used >= TRIAL_REPLY_LIMIT;
 };
+const AI_UNAVAILABLE_MESSAGE = "We couldn't write a reply right now. Please try again in a minute.";
 const TRIAL_LIMIT_MESSAGE = `You have used all ${TRIAL_REPLY_LIMIT} replies included in your free trial. Please subscribe to continue.`;
 
 const checkAccess = async (req, res, next) => {
@@ -1289,6 +1290,13 @@ async function syncBusinessReviews(user, business) {
 
     const detectedLanguage = await detectLanguage(extReview.content);
 
+    // Write the reply first. If the AI fails, skip this review (it is not saved) so the next sync tries it again.
+    const aiReply = await generateAIReply(extReview.content || '', extReview.rating || 0, detectedLanguage, user, business.name, business.signature);
+    if (!aiReply.success) {
+      console.error('AI reply failed during sync, review skipped and will be retried on the next sync');
+      continue;
+    }
+
     const review = new Review({
       userId: user._id,
       businessId: business._id,
@@ -1310,7 +1318,6 @@ async function syncBusinessReviews(user, business) {
     await review.save();
     newReviewsCount++;
 
-    const aiReply = await generateAIReply(review.content, review.rating, detectedLanguage, user, business.name, business.signature);
     const reply = new Reply({
       reviewId: review._id,
       userId: user._id,
@@ -1416,6 +1423,10 @@ app.post('/api/reviews', auth, checkAccess, async (req, res) => {
     }
 
     const detectedLanguage = await detectLanguage(content);
+    const aiReply = await generateAIReply(content, rating, detectedLanguage, req.user, business.name, business.signature);
+    if (!aiReply.success) {
+      return res.status(503).json({ success: false, message: AI_UNAVAILABLE_MESSAGE });
+    }
     const review = new Review({
       userId: req.user._id,
       businessId: business._id,
@@ -1431,7 +1442,6 @@ app.post('/api/reviews', auth, checkAccess, async (req, res) => {
     review.isFake = fraudResult.isFake;
     await review.save();
 
-    const aiReply = await generateAIReply(content, rating, detectedLanguage, req.user, business.name, business.signature);
     const reply = new Reply({
       reviewId: review._id,
       userId: req.user._id,
@@ -1607,6 +1617,9 @@ app.post('/api/replies/:id/regenerate', auth, async (req, res) => {
     const targetLanguage = req.body.language || review.contentLanguage || 'en-US';
     const replyBusiness = await Business.findById(review.businessId).select('name signature');
     const newReply = await generateAIReply(review.content, review.rating, targetLanguage, req.user, replyBusiness ? replyBusiness.name : '', replyBusiness ? replyBusiness.signature : '');
+    if (!newReply.success) {
+      return res.status(503).json({ success: false, message: AI_UNAVAILABLE_MESSAGE });
+    }
     reply.draft = newReply.content;
     reply.language = targetLanguage;
     reply.status = 'draft';
@@ -1704,6 +1717,11 @@ app.post('/api/webhook/review', async (req, res) => {
     if (!user) return res.status(404).json({ success: false, message: 'Business not found' });
 
     const detectedLanguage = await detectLanguage(data.content);
+    const hookBusiness = await Business.findById(data.businessId).select('name signature');
+    const aiReply = await generateAIReply(data.content, data.rating, detectedLanguage, user, hookBusiness ? hookBusiness.name : '', hookBusiness ? hookBusiness.signature : '');
+    if (!aiReply.success) {
+      return res.status(503).json({ success: false, message: AI_UNAVAILABLE_MESSAGE });
+    }
     const review = new Review({
       userId: user._id,
       businessId: data.businessId,
@@ -1719,8 +1737,6 @@ app.post('/api/webhook/review', async (req, res) => {
     review.isFake = fraudResult.isFake;
     await review.save();
 
-    const hookBusiness = await Business.findById(data.businessId).select('name signature');
-    const aiReply = await generateAIReply(data.content, data.rating, detectedLanguage, user, hookBusiness ? hookBusiness.name : '', hookBusiness ? hookBusiness.signature : '');
     const reply = new Reply({
       reviewId: review._id,
       userId: user._id,
