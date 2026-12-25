@@ -313,30 +313,94 @@ const getUserResponse = (user) => {
 
 // ============ SERVICES ============
 
-function detectLanguage(text) {
-  const patterns = {
-    'en-US': /\b(the|and|for|with|you|your|review|service|great|good|best|color|center|organize)\b/i,
-    'en-GB': /\b(the|and|for|with|you|your|review|service|great|good|best|colour|centre|organise)\b/i,
-    'it': /\b(il|lo|la|e|per|con|tu|tuo|recensione|servizio|ottimo|buono|migliore|grazie)\b/i,
-    'de': /\b(der|die|das|und|für|mit|sie|ihr|bewertung|service|großartig|gut|beste|danke)\b/i,
-    'fr': /\b(le|la|les|et|pour|avec|vous|votre|avis|service|excellent|bon|meilleur|merci)\b/i,
-    'es': /\b(el|la|los|las|y|para|con|usted|su|reseña|servicio|excelente|bueno|mejor|gracias)\b/i,
-    'sq': /\b(dhe|për|me|ju|juaj|shërbim|shqyrtim|mirë|më|i|të|faleminderit)\b/i,
-    'bs': /\b(i|sa|za|sa|vas|vaš|usluga|recenzija|odličan|dobar|najbolji|hvala)\b/i,
-    'hr': /\b(i|sa|za|vas|vaš|usluga|recenzija|odličan|dobar|najbolji|hvala)\b/i,
-    'sr': /\b(и|са|за|вас|ваш|услуга|рецензија|одличан|добар|најбољи|хвала)\b/i,
-    'mk': /\b(и|со|за|вас|ваш|услуга|рецензија|одличен|добар|најдобар|благодарам)\b/i,
-  };
-  let detected = 'en-US';
-  let maxScore = 0;
-  for (const [lang, pattern] of Object.entries(patterns)) {
-    const matches = (text.match(pattern) || []).length;
-    if (matches > maxScore) {
-      maxScore = matches;
-      detected = lang;
-    }
+// Language detection: fast local check first; if it is not sure, ask the AI to name the language.
+const SUPPORTED_LANGS = ['en-US', 'en-GB', 'it', 'de', 'fr', 'es', 'sq', 'bs', 'hr', 'sr', 'mk'];
+const LANG_WORDS = {
+  en: 'the and were very with this that we have had not but you our great good nice food staff place would will my they love best friendly delicious coffee recommend highly clean atmosphere thanks amazing wonderful lovely always again visit'.split(' '),
+  de: 'der die das und ist nicht sehr mit für war wir ich ein eine aber auch nur zu den dem von bei gut freundlich danke nett schön lecker immer wieder'.split(' '),
+  fr: 'les des et est très pour avec nous vous pas une dans était bon merci accueil sur au à très toujours aussi'.split(' '),
+  es: 'los las y para muy está estaba es pero por gracias bueno excelente servicio atención fue todo más también lugar siempre'.split(' '),
+  it: 'il gli che molto è sono non ottimo buono grazie servizio personale cibo tutto anche della nel stato bella locale sempre'.split(' '),
+  sq: 'dhe për shumë ishte nuk një që është shërbim faleminderit mirë bukur ushqim vend kemi jam nga edhe mjaft pak'.split(' '),
+  bal: 'je su sam smo bilo bio bila jako vrlo hvala odlično odličan dobro dobra usluga osoblje ali što šta nije sve samo vas vaš gdje gde mnogo puno preporučujem'.split(' '),
+};
+const LANG_MARKERS = {
+  de: /[ßäöü]/g,
+  fr: /[êâîôûœ]/g,
+  es: /[ñ¿¡áíóú]/g,
+  it: /[òì]/g,
+  sq: /ë/g,
+  bal: /[ćčđšž]/g,
+};
+const LANG_SETS = {};
+for (const k of Object.keys(LANG_WORDS)) LANG_SETS[k] = new Set(LANG_WORDS[k]);
+const CYR_WORDS = {
+  sr: new Set('је су сам смо било био хвала врло веома али што није сва само'.split(' ')),
+  mk: new Set('е ќе не се дека многу беше беа ни со за од'.split(' ')),
+};
+
+function localDetectLanguage(text) {
+  const letters = text.match(/\p{L}/gu) || [];
+  if (letters.length === 0) return { lang: 'en-US', sure: true };
+  const lower = text.toLowerCase();
+  const cyr = (text.match(/\p{Script=Cyrillic}/gu) || []).length;
+  if (cyr / letters.length > 0.5) {
+    if (/[ѓќѕ]/.test(lower)) return { lang: 'mk', sure: true };
+    if (/[ђћ]/.test(lower)) return { lang: 'sr', sure: true };
+    const words = lower.match(/\p{L}+/gu) || [];
+    let sr = 0, mk = 0;
+    for (const w of words) { if (CYR_WORDS.sr.has(w)) sr++; if (CYR_WORDS.mk.has(w)) mk++; }
+    if (sr >= 2 && sr > mk) return { lang: 'sr', sure: true };
+    if (mk >= 2 && mk > sr) return { lang: 'mk', sure: true };
+    return { lang: 'sr', sure: false };
   }
-  return detected;
+  const words = lower.match(/\p{L}+/gu) || [];
+  const scores = {};
+  for (const k of Object.keys(LANG_SETS)) {
+    let s = 0;
+    for (const w of words) if (LANG_SETS[k].has(w)) s++;
+    if (LANG_MARKERS[k]) s += 2 * (lower.match(LANG_MARKERS[k]) || []).length;
+    scores[k] = s;
+  }
+  const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+  const [best, bestScore] = ranked[0];
+  const secondScore = ranked[1][1];
+  if (bestScore === 0) return { lang: 'en-US', sure: false };
+  let lang = best;
+  if (best === 'bal') lang = 'hr';
+  if (best === 'en') lang = /\b(colour|favourite|flavour|centre|organis\w*|recognis\w*|whilst|cosy|honour|neighbour)\b/.test(lower) ? 'en-GB' : 'en-US';
+  const sure = best !== 'bal' && bestScore >= 3 && bestScore >= 2 * secondScore;
+  return { lang, sure };
+}
+
+async function aiDetectLanguage(text) {
+  const call = openai.chat.completions.create({
+    model: 'gpt-6-luna',
+    reasoning_effort: 'none',
+    temperature: 0,
+    max_completion_tokens: 10,
+    messages: [
+      { role: 'system', content: 'You identify the language of a customer review. Answer with exactly one code from this list and nothing else: en-US, en-GB, it, de, fr, es, sq (Albanian), bs (Bosnian), hr (Croatian), sr (Serbian), mk (Macedonian). If the review is in any other language, answer en-US.' },
+      { role: 'user', content: text.slice(0, 600) },
+    ],
+  });
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('language detection timeout')), 8000));
+  const response = await Promise.race([call, timeout]);
+  const answer = (response.choices[0].message.content || '').trim();
+  return SUPPORTED_LANGS.find(l => l.toLowerCase() === answer.toLowerCase()) || null;
+}
+
+async function detectLanguage(text) {
+  const input = typeof text === 'string' ? text : '';
+  const local = localDetectLanguage(input);
+  if (local.sure) return local.lang;
+  try {
+    const ai = await aiDetectLanguage(input);
+    if (ai) return ai;
+  } catch (err) {
+    console.error('AI language detection failed, using local guess:', err.message);
+  }
+  return local.lang;
 }
 
 const REPLY_TONES = {
@@ -480,7 +544,7 @@ Reply:`;
         model: 'gpt-6-luna',
         reasoning_effort: 'none',
         messages: chatMessages,
-        max_tokens: styleLength.tokens + 80,
+        max_completion_tokens: styleLength.tokens + 80,
         temperature: 0.6
       });
       replyText = response.choices[0].message.content.trim();
@@ -1223,7 +1287,7 @@ async function syncBusinessReviews(user, business) {
     // Trial limit reached: stop here. These reviews are picked up after the user subscribes.
     if (await trialLimitReached(user)) break;
 
-    const detectedLanguage = detectLanguage(extReview.content);
+    const detectedLanguage = await detectLanguage(extReview.content);
 
     const review = new Review({
       userId: user._id,
@@ -1351,7 +1415,7 @@ app.post('/api/reviews', auth, checkAccess, async (req, res) => {
       return res.status(403).json({ success: false, message: TRIAL_LIMIT_MESSAGE, trialLimitReached: true });
     }
 
-    const detectedLanguage = detectLanguage(content);
+    const detectedLanguage = await detectLanguage(content);
     const review = new Review({
       userId: req.user._id,
       businessId: business._id,
@@ -1639,7 +1703,7 @@ app.post('/api/webhook/review', async (req, res) => {
     const user = await User.findOne({ businessEmail: data.businessEmail });
     if (!user) return res.status(404).json({ success: false, message: 'Business not found' });
 
-    const detectedLanguage = detectLanguage(data.content);
+    const detectedLanguage = await detectLanguage(data.content);
     const review = new Review({
       userId: user._id,
       businessId: data.businessId,
