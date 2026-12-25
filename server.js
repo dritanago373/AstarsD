@@ -753,6 +753,32 @@ async function fetchExternalReviews(business) {
 // ============ ROUTES ============
 
 // ---------- AUTH ----------
+// ---------- ATTEMPT LIMITER (login, codes, emails) ----------
+// Counters are kept in memory, so they start again from zero when the server restarts.
+const attemptStore = new Map();
+const attemptKey = (name, value) => name + ':' + String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+const isLimited = (key, windowMs, max) => {
+  const now = Date.now();
+  const recent = (attemptStore.get(key) || []).filter((t) => now - t < windowMs);
+  if (recent.length) attemptStore.set(key, recent); else attemptStore.delete(key);
+  return recent.length >= max;
+};
+const recordAttempt = (key) => {
+  if (attemptStore.size > 50000) attemptStore.clear(); // safety net so the list can never grow without limit
+  const list = attemptStore.get(key) || [];
+  list.push(Date.now());
+  attemptStore.set(key, list);
+};
+const clearAttempts = (key) => attemptStore.delete(key);
+const tooManyAttempts = (res, minutes) =>
+  res.status(429).json({ success: false, message: `Too many attempts. Please try again in ${minutes} minutes.` });
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, list] of attemptStore) {
+    if (!list.length || now - list[list.length - 1] > 60 * 60 * 1000) attemptStore.delete(key);
+  }
+}, 10 * 60 * 1000).unref();
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, password, businessName, phone, preferredLanguage } = req.body;
@@ -794,12 +820,15 @@ app.post('/api/auth/register', async (req, res) => {
 app.post('/api/auth/verify', async (req, res) => {
   try {
     const { email, code } = req.body;
+    const verifyKey = attemptKey('verify', email);
+    if (isLimited(verifyKey, 15 * 60 * 1000, 5)) return tooManyAttempts(res, 15);
     const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ success: false, message: 'User not found' });
+    if (!user) { recordAttempt(verifyKey); return res.status(400).json({ success: false, message: 'User not found' }); }
     if (user.isVerified) return res.status(400).json({ success: false, message: 'Email already verified' });
-    if (user.verificationCode !== code) return res.status(400).json({ success: false, message: 'Invalid verification code' });
+    if (user.verificationCode !== code) { recordAttempt(verifyKey); return res.status(400).json({ success: false, message: 'Invalid verification code' }); }
     if (Date.now() > user.verificationCodeExpires) return res.status(400).json({ success: false, message: 'Code expired. Please request a new one.' });
 
+    clearAttempts(verifyKey);
     user.isVerified = true;
     user.verificationCode = null;
     user.verificationCodeExpires = null;
@@ -821,6 +850,9 @@ app.post('/api/auth/verify', async (req, res) => {
 app.post('/api/auth/resend-code', async (req, res) => {
   try {
     const { email } = req.body;
+    const resendKey = attemptKey('resend', email);
+    if (isLimited(resendKey, 60 * 60 * 1000, 3)) return tooManyAttempts(res, 60);
+    recordAttempt(resendKey);
     const user = await User.findOne({ email });
     if (!user) return res.status(400).json({ success: false, message: 'User not found' });
     if (user.isVerified) return res.status(400).json({ success: false, message: 'Email already verified' });
@@ -844,6 +876,9 @@ const hashCode = (c) => crypto.createHash('sha256').update(String(c)).digest('he
 app.post('/api/auth/forgot-password', async (req, res) => {
   try {
     const email = String(req.body.email || '').trim().toLowerCase();
+    const forgotKey = attemptKey('forgot', email);
+    if (isLimited(forgotKey, 60 * 60 * 1000, 3)) return tooManyAttempts(res, 60);
+    recordAttempt(forgotKey);
     const user = email ? await findUserByEmail(email) : null;
     if (user) {
       const code = crypto.randomInt(100000, 1000000).toString();
@@ -902,8 +937,10 @@ app.post('/api/auth/reset-password', async (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body;
+    const loginKey = attemptKey('login', email);
+    if (isLimited(loginKey, 15 * 60 * 1000, 10)) return tooManyAttempts(res, 15);
     const user = await User.findOne({ email });
-    if (!user) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (!user) { recordAttempt(loginKey); return res.status(401).json({ success: false, message: 'Invalid credentials' }); }
 
     if (!user.isVerified) {
       if (!user.verificationCode) {
@@ -920,7 +957,8 @@ app.post('/api/auth/login', async (req, res) => {
     }
 
     const isValid = await bcrypt.compare(password, user.password);
-    if (!isValid) return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    if (!isValid) { recordAttempt(loginKey); return res.status(401).json({ success: false, message: 'Invalid credentials' }); }
+    clearAttempts(loginKey);
 
     const token = jwt.sign({ id: user._id, email: user.email }, process.env.JWT_SECRET || 'secret', { expiresIn: '7d' });
     res.json({
@@ -986,6 +1024,9 @@ app.post('/api/user/change-email', auth, async (req, res) => {
   try {
     const { newEmail } = req.body;
     const userId = req.user.id;
+    const changeEmailKey = attemptKey('changeemail', userId);
+    if (isLimited(changeEmailKey, 60 * 60 * 1000, 3)) return tooManyAttempts(res, 60);
+    recordAttempt(changeEmailKey);
     const existing = await User.findOne({ email: newEmail });
     if (existing) return res.status(400).json({ success: false, message: 'Email already in use' });
 
@@ -1007,11 +1048,14 @@ app.post('/api/user/verify-email-change', auth, async (req, res) => {
   try {
     const { newEmail, code } = req.body;
     const userId = req.user.id;
+    const verifyChangeKey = attemptKey('verifychange', userId);
+    if (isLimited(verifyChangeKey, 15 * 60 * 1000, 5)) return tooManyAttempts(res, 15);
     const user = await User.findById(userId);
     if (user.pendingEmail !== newEmail) return res.status(400).json({ success: false, message: 'Email mismatch' });
-    if (user.pendingEmailCode !== code) return res.status(400).json({ success: false, message: 'Invalid verification code' });
+    if (user.pendingEmailCode !== code) { recordAttempt(verifyChangeKey); return res.status(400).json({ success: false, message: 'Invalid verification code' }); }
     if (Date.now() > user.pendingEmailCodeExpires) return res.status(400).json({ success: false, message: 'Code expired' });
 
+    clearAttempts(verifyChangeKey);
     user.email = newEmail;
     user.pendingEmail = null;
     user.pendingEmailCode = null;
@@ -1029,9 +1073,12 @@ app.put('/api/user/change-password', auth, async (req, res) => {
   try {
     const { oldPassword, newPassword } = req.body;
     const userId = req.user.id;
+    const changePwKey = attemptKey('changepw', userId);
+    if (isLimited(changePwKey, 15 * 60 * 1000, 5)) return tooManyAttempts(res, 15);
     const user = await User.findById(userId);
     const isValid = await bcrypt.compare(oldPassword, user.password);
-    if (!isValid) return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+    if (!isValid) { recordAttempt(changePwKey); return res.status(400).json({ success: false, message: 'Current password is incorrect' }); }
+    clearAttempts(changePwKey);
     user.password = await bcrypt.hash(newPassword, 10);
     await user.save();
     res.json({ success: true, message: 'Password updated successfully!' });
