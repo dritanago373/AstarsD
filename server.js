@@ -477,7 +477,8 @@ Reply:`;
     let thanksRetried = false;
     for (let attempt = 0; attempt < 3; attempt++) {
       const response = await openai.chat.completions.create({
-        model: 'gpt-4.1',
+        model: 'gpt-6-luna',
+        reasoning_effort: 'none',
         messages: chatMessages,
         max_tokens: styleLength.tokens + 80,
         temperature: 0.6
